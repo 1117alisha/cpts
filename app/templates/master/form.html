@@ -1,0 +1,43 @@
+{% extends "master/layout.html" %}
+
+{% block master_content %}
+<h1>{{ 'Add' if mode == 'new' else 'Edit' }} {{ spec.label }}</h1>
+
+{% set action = url_for('master_new', entity=entity) if mode == 'new'
+                else url_for('master_edit', entity=entity, item_id=item_id) %}
+<form method="POST" action="{{ action }}" class="form-card">
+    {% for f in fields %}
+    <div class="form-group">
+        <label for="{{ f.name }}">
+            {{ f.label }}{% if f.required %} <span class="required">*</span>{% endif %}
+        </label>
+
+        {% if f.type == 'select' %}
+            <select id="{{ f.name }}" name="{{ f.name }}">
+                {% for val, text in f.options %}
+                <option value="{{ val }}" {{ 'selected' if (f.value|string == val|string) else '' }}>{{ text }}</option>
+                {% endfor %}
+            </select>
+        {% elif f.type == 'checkbox' %}
+            <label class="inline-check">
+                <input type="checkbox" id="{{ f.name }}" name="{{ f.name }}" {{ 'checked' if f.value else '' }}>
+                Yes
+            </label>
+        {% elif f.type == 'number' %}
+            <input type="number" step="0.01" id="{{ f.name }}" name="{{ f.name }}"
+                   value="{{ f.value if f.value is not none else '' }}" {{ 'required' if f.required else '' }}>
+        {% else %}
+            <input type="{{ f.type }}" id="{{ f.name }}" name="{{ f.name }}"
+                   value="{{ f.value if f.value is not none else '' }}" {{ 'required' if f.required else '' }}>
+        {% endif %}
+
+        {% if f.help %}<small>{{ f.help }}</small>{% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{{ url_for('master_list', entity=entity) }}" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+{% endblock %}

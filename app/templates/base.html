@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}CPTS{% endblock %} — Construction Procurement Tracking</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-brand">
+            <a href="{{ url_for('dashboard') if session.user_id else url_for('login') }}">
+                CPTS
+            </a>
+        </div>
+        {% if session.user_id %}
+        <nav class="navbar-links">
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            {% if session.role_name in ['Site Engineer', 'Quantity Surveyor', 'Project Manager'] %}
+                <a href="{{ url_for('new_request') }}">New Request</a>
+            {% endif %}
+            <a href="{{ url_for('my_requests') }}">My Requests</a>
+            {% if session.role_name in ['Project Manager', 'Procurement Manager', 'Commercial Manager', 'General Manager'] %}
+                <a href="{{ url_for('approval_inbox') }}">Approvals</a>
+                <a href="{{ url_for('pending_approvals') }}">Pending Report</a>
+            {% endif %}
+            {% if session.role_name == 'Procurement Manager' %}
+                <a href="{{ url_for('po_inbox') }}">PO Inbox</a>
+                <a href="{{ url_for('master_home') }}">Master Data</a>
+            {% endif %}
+            {% if session.role_name in ['Project Manager', 'Procurement Manager', 'Commercial Manager', 'General Manager', 'Procurement Officer'] %}
+                <a href="{{ url_for('po_summary') }}">PO Summary</a>
+                {% if ai_enabled %}<a href="{{ url_for('ask_report') }}">Ask Data</a>{% endif %}
+            {% endif %}
+        </nav>
+        <div class="navbar-user">
+            <span>{{ session.user_name }} ({{ session.role_name }})</span>
+            <a href="{{ url_for('logout') }}" class="btn-link">Logout</a>
+        </div>
+        {% endif %}
+    </header>
+
+    <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>CPTS</p>
+    </footer>
+</body>
+</html>

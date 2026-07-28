@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}PO Issuance Summary{% endblock %}
+
+{% block content %}
+<div class="report-header">
+    <h1>PO Issuance Summary</h1>
+    <a href="{{ url_for('po_summary_export') }}" class="btn btn-secondary">Export to Excel</a>
+</div>
+
+<div class="dashboard-cards">
+    <div class="summary-card">
+        <div class="big-number">{{ totals.count_issued }}</div>
+        <div>Issued</div>
+    </div>
+    <div class="summary-card">
+        <div class="big-number">{{ totals.count_pending }}</div>
+        <div>Pending</div>
+    </div>
+    <div class="summary-card">
+        <div class="big-number">{{ totals.count_cancelled }}</div>
+        <div>Cancelled</div>
+    </div>
+    <div class="summary-card">
+        <div class="big-number">{{ "{:,.0f}".format(totals.issued) }}</div>
+        <div>Issued value (AED)</div>
+    </div>
+</div>
+
+{% if rows %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>PO</th>
+            <th>Request</th>
+            <th>Project</th>
+            <th>Supplier</th>
+            <th>PO Value (AED)</th>
+            <th>Issue Date</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>#{{ r.PurchaseOrderID }}</td>
+            <td><a href="{{ url_for('request_detail', request_id=r.RequestID) }}">#{{ r.RequestID }}</a></td>
+            <td>{{ r.ProjectName }}</td>
+            <td>{{ r.SupplierName }}{% if r.FrameworkAgreement %} <small>(framework)</small>{% endif %}</td>
+            <td class="numeric">{{ "{:,.2f}".format(r.POValue) }}</td>
+            <td>{{ r.IssueDate }}</td>
+            <td><span class="status status-{{ r.Status|lower }}">{{ r.Status }}</span></td>
+            <td><a href="{{ url_for('po_print', po_id=r.PurchaseOrderID) }}" class="btn-link">Print</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state"><p>No purchase orders have been raised yet.</p></div>
+{% endif %}
+{% endblock %}

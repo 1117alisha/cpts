@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}New Material Request{% endblock %}
+
+{% block content %}
+<h1>New Material Request</h1>
+<p>Submit a request for materials. The system will route it for approval based on the estimated value.</p>
+
+<form method="POST" action="{{ url_for('new_request') }}" class="form-card">
+    <fieldset>
+        <legend>Request Details</legend>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="cost_code_id">Project / Cost Code <span class="required">*</span></label>
+                <select id="cost_code_id" name="cost_code_id" required>
+                    <option value="">— Select a cost code —</option>
+                    {% for cc in cost_codes %}
+                    <option value="{{ cc.CostCodeID }}"
+                            {% if form.cost_code_id == cc.CostCodeID|string %}selected{% endif %}>
+                        {{ cc.ProjectName }} / {{ cc.CodeName }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="required_by_date">Required By Date <span class="required">*</span></label>
+                <input type="date" id="required_by_date" name="required_by_date"
+                       value="{{ form.required_by_date or '' }}" required>
+                <small>Must be at least one day after today.</small>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="estimated_value">Estimated Value (AED) <span class="required">*</span></label>
+                <input type="number" id="estimated_value" name="estimated_value"
+                       step="0.01" min="0.01"
+                       value="{{ form.estimated_value or '' }}" required>
+                <small>From the BOQ. Used to determine approval routing.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="delivery_location">Delivery Location</label>
+                <input type="text" id="delivery_location" name="delivery_location"
+                       maxlength="200" value="{{ form.delivery_location or '' }}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="special_notes">Special Notes</label>
+            <textarea id="special_notes" name="special_notes" maxlength="500" rows="2">{{ form.special_notes or '' }}</textarea>
+            <small>Optional.</small>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Material Lines <span class="required">*</span></legend>
+        <p><small>Add at least one material to the request.</small></p>
+
+        {% if ai_enabled %}
+        <div class="ai-draft-box">
+            <label for="ai-description">✨ Draft from a description (optional)</label>
+            <textarea id="ai-description" rows="2"
+                      placeholder="e.g. need about 40 tonnes of T16 rebar and 200 cement bags for the raft"></textarea>
+            <div>
+                <button type="button" class="btn btn-secondary" id="ai-draft-btn" onclick="aiDraft()">Suggest material lines</button>
+                <span id="ai-draft-status" class="ai-status"></span>
+            </div>
+            <small>AI suggests lines from the catalogue. You review and edit them before submitting.</small>
+        </div>
+        {% endif %}
+
+        <table class="line-items" id="line-items">
+            <thead>
+                <tr>
+                    <th>Material</th>
+                    <th>Quantity</th>
+                    <th>Spec Reference</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="line-items-body">
+                <tr class="line-item">
+                    <td>
+                        <select name="material_id[]">
+                            <option value="">— Select a material —</option>
+                            {% for m in materials %}
+                            <option value="{{ m.MaterialID }}">
+                                {{ m.material_desc }} ({{ m.unitOfMeasure }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" name="quantity[]" step="0.001" min="0.001" placeholder="e.g. 100">
+                    </td>
+                    <td>
+                        <input type="text" name="spec_reference[]" maxlength="100" placeholder="optional">
+                    </td>
+                    <td>
+                        <button type="button" class="btn-link" onclick="removeRow(this)">Remove</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <button type="button" class="btn btn-secondary" onclick="addRow()">+ Add Line</button>
+    </fieldset>
+
+    <div class="form-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-link">Cancel</a>
+        <button type="submit" class="btn btn-primary">Submit for Approval</button>
+    </div>
+</form>
+
+<script>
+function addRow() {
+    const tbody = document.getElementById('line-items-body');
+    const firstRow = tbody.querySelector('tr.line-item');
+    const newRow = firstRow.cloneNode(true);
+    // Reset values in the cloned row
+    newRow.querySelectorAll('select, input').forEach(el => el.value = '');
+    tbody.appendChild(newRow);
+}
+
+function removeRow(btn) {
+    const tbody = document.getElementById('line-items-body');
+    if (tbody.querySelectorAll('tr.line-item').length > 1) {
+        btn.closest('tr').remove();
+    } else {
+        alert('A request must have at least one material line.');
+    }
+}
+
+{% if ai_enabled %}
+// Capture a blank row template before any clearing happens.
+const ROW_TEMPLATE = document.querySelector('#line-items-body tr.line-item').cloneNode(true);
+
+function makeRow() {
+    const r = ROW_TEMPLATE.cloneNode(true);
+    r.querySelectorAll('select, input').forEach(el => el.value = '');
+    return r;
+}
+
+function aiDraft() {
+    const desc = document.getElementById('ai-description').value.trim();
+    const status = document.getElementById('ai-draft-status');
+    const btn = document.getElementById('ai-draft-btn');
+    if (!desc) { status.textContent = 'Enter a description first.'; return; }
+    btn.disabled = true;
+    status.textContent = 'Thinking…';
+    fetch('{{ url_for("ai_draft") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({description: desc})
+    })
+    .then(r => r.json().then(d => ({ok: r.ok, d})))
+    .then(({ok, d}) => {
+        btn.disabled = false;
+        if (!ok) { status.textContent = d.error || 'AI request failed.'; return; }
+        const lines = d.lines || [];
+        if (lines.length === 0) {
+            status.textContent = 'No matching materials found — add lines manually.';
+            return;
+        }
+        const tbody = document.getElementById('line-items-body');
+        tbody.innerHTML = '';
+        lines.forEach(line => {
+            const row = makeRow();
+            tbody.appendChild(row);
+            row.querySelector('select[name="material_id[]"]').value = line.material_id;
+            row.querySelector('input[name="quantity[]"]').value = line.quantity || '';
+            row.querySelector('input[name="spec_reference[]"]').value = line.spec_reference || '';
+        });
+        status.textContent = lines.length + ' line(s) suggested — please review before submitting.';
+    })
+    .catch(() => { btn.disabled = false; status.textContent = 'AI request failed.'; });
+}
+{% endif %}
+</script>
+{% endblock %}

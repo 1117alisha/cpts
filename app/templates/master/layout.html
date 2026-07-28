@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Master Data — {{ spec.plural }}{% endblock %}
+
+{% block content %}
+<div class="master-layout">
+    <aside class="master-sidebar">
+        <h2>Master Data</h2>
+        <nav>
+            {% for slug in sections %}
+            <a href="{{ url_for('master_list', entity=slug) }}"
+               class="{{ 'active' if slug == entity else '' }}">
+                {{ entities[slug].plural }}
+            </a>
+            {% endfor %}
+        </nav>
+    </aside>
+    <section class="master-content">
+        {% block master_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

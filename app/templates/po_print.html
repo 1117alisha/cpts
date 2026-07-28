@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Purchase Order #{{ po.PurchaseOrderID }}{% endblock %}
+
+{% block content %}
+<div class="print-actions no-print">
+    <button onclick="window.print()" class="btn btn-primary">Print / Save as PDF</button>
+    <a href="{{ url_for('po_summary') }}" class="btn btn-link">Back</a>
+</div>
+
+<div class="po-document">
+    <header class="po-doc-header">
+        <h1>Purchase Order</h1>
+        <div class="po-meta">
+            <div><strong>PO Number:</strong> PO-{{ "%05d"|format(po.PurchaseOrderID) }}</div>
+            <div><strong>Issue Date:</strong> {{ po.IssueDate }}</div>
+            <div><strong>Status:</strong> {{ po.Status }}</div>
+            <div><strong>Linked Request:</strong> #{{ po.RequestID }}</div>
+        </div>
+    </header>
+
+    <section class="po-doc-section">
+        <h2>Supplier</h2>
+        <div class="po-grid">
+            <div><strong>Name:</strong> {{ po.SupplierName }}</div>
+            <div><strong>Contact:</strong> {{ po.ContactPerson or '—' }}</div>
+            <div><strong>Email:</strong> {{ po.SupplierEmail or '—' }}</div>
+            <div><strong>Phone:</strong> {{ po.SupplierPhone or '—' }}</div>
+        </div>
+    </section>
+
+    <section class="po-doc-section">
+        <h2>Delivery & Terms</h2>
+        <div class="po-grid">
+            <div><strong>Project:</strong> {{ po.ProjectName }}</div>
+            <div><strong>Cost Code:</strong> {{ po.CostCode }}</div>
+            <div><strong>Delivery Location:</strong> {{ po.DeliveryLocation or '—' }}</div>
+            <div><strong>Payment Terms:</strong> {{ po.PaymentTerms }}</div>
+            <div><strong>Lead Time:</strong> {{ po.lead_time_days }} days</div>
+        </div>
+    </section>
+
+    <section class="po-doc-section">
+        <h2>Order Details</h2>
+        <table class="data-table">
+            <thead>
+                <tr><th>Material</th><th>Qty</th><th>Unit</th>
+                    <th class="numeric">Unit Price (AED)</th><th class="numeric">Line Total (AED)</th></tr>
+            </thead>
+            <tbody>
+                {% for l in lines %}
+                <tr>
+                    <td>{{ l.material_desc }}</td>
+                    <td class="numeric">{{ "{:,.3f}".format(l.Quantity).rstrip('0').rstrip('.') }}</td>
+                    <td>{{ l.unitOfMeasure }}</td>
+                    <td class="numeric">{{ "{:,.4f}".format(l.UnitPrice) }}</td>
+                    <td class="numeric">{{ "{:,.2f}".format(l.LineTotal) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="numeric"><strong>Total</strong></td>
+                    <td class="numeric"><strong>{{ "{:,.2f}".format(total) }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+</div>
+{% endblock %}

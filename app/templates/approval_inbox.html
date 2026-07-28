@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Approval Inbox{% endblock %}
+
+{% block content %}
+<h1>Approval Inbox</h1>
+<p>Material requests waiting for your approval as <strong>{{ user.role_name }}</strong>.</p>
+
+{% if inbox %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Request ID</th>
+            <th>Project</th>
+            <th>Cost Code</th>
+            <th>Requester</th>
+            <th>Estimated Value (AED)</th>
+            <th>Required By</th>
+            <th>Aging</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in inbox %}
+        <tr>
+            <td>#{{ r.RequestID }}</td>
+            <td>{{ r.ProjectName }}</td>
+            <td>{{ r.CostCode }}</td>
+            <td>{{ r.Requester }}</td>
+            <td class="numeric">{{ "{:,.2f}".format(r.EstimatedValue) }}</td>
+            <td>{{ r.RequiredByDate }}</td>
+            <td>
+                {% if r.AgingHours < 24 %}
+                    <span class="aging aging-fresh">{{ r.AgingHours }}h</span>
+                {% elif r.AgingHours < 48 %}
+                    <span class="aging aging-warning">{{ r.AgingHours }}h</span>
+                {% else %}
+                    <span class="aging aging-stale">{{ r.AgingHours }}h</span>
+                {% endif %}
+            </td>
+            <td class="actions">
+                <a href="{{ url_for('request_detail', request_id=r.RequestID) }}" class="btn-link">View</a>
+                <button class="btn-link" onclick="showAction({{ r.RequestID }}, 'approve')">Approve</button>
+                <button class="btn-link btn-danger" onclick="showAction({{ r.RequestID }}, 'reject')">Reject</button>
+                <button class="btn-link" onclick="showAction({{ r.RequestID }}, 'send_back')">Send Back</button>
+            </td>
+        </tr>
+        <tr id="action-form-{{ r.RequestID }}" class="action-form" style="display:none;">
+            <td colspan="8">
+                <form method="POST" id="form-{{ r.RequestID }}">
+                    <label for="comment-{{ r.RequestID }}">
+                        Comment (<span class="comment-label">required for reject/send back</span>):
+                    </label>
+                    <textarea name="comment" id="comment-{{ r.RequestID }}" rows="2" maxlength="500"></textarea>
+                    <button type="submit" class="btn btn-primary" id="submit-btn-{{ r.RequestID }}">Confirm</button>
+                    <button type="button" class="btn btn-link" onclick="hideAction({{ r.RequestID }})">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <p>No requests are currently waiting for your approval.</p>
+</div>
+{% endif %}
+
+<script>
+function showAction(requestId, action) {
+    const row = document.getElementById('action-form-' + requestId);
+    const form = document.getElementById('form-' + requestId);
+    const btn = document.getElementById('submit-btn-' + requestId);
+
+    form.action = "{{ url_for('approval_inbox') }}/" + requestId + "/" + action;
+    btn.textContent = "Confirm " + action.replace('_', ' ');
+
+    if (action === 'reject' || action === 'send_back') {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-danger');
+    } else {
+        btn.classList.remove('btn-danger');
+        btn.classList.add('btn-primary');
+    }
+
+    row.style.display = '';
+}
+
+function hideAction(requestId) {
+    document.getElementById('action-form-' + requestId).style.display = 'none';
+}
+</script>
+{% endblock %}

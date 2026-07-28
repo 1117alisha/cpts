@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Compare Quotations — Request #{{ request.RequestID }}{% endblock %}
+
+{% block content %}
+<h1>Compare Quotations — Request #{{ request.RequestID }}</h1>
+<p>{{ request.ProjectName }} / {{ request.CostCode }}</p>
+
+{% if not quotations %}
+<div class="empty-state">
+    <p>No quotations have been recorded yet.</p>
+    <a href="{{ url_for('add_quotation', request_id=request.RequestID) }}" class="btn btn-primary">Add a Quotation</a>
+</div>
+{% else %}
+
+{% if recommended_id %}
+<div class="flash flash-info">
+    <strong>System recommendation (DT-2):</strong> Quotation #{{ recommended_id }} — {{ reason }}
+</div>
+{% else %}
+<div class="flash flash-warning">{{ reason }}</div>
+{% endif %}
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Quotation</th>
+            <th>Supplier</th>
+            <th>Total (AED)</th>
+            <th>Lead</th>
+            <th>Payment</th>
+            <th>Compliant</th>
+            <th>Price</th>
+            <th>Delivery</th>
+            <th>Perf.</th>
+            <th>Payment</th>
+            <th>Weighted</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for q in quotations %}
+        <tr class="{{ 'recommended-row' if q.QuotationID == recommended_id else ('inactive-row' if not q.eligible else '') }}">
+            <td>#{{ q.QuotationID }}{% if q.QuotationID == recommended_id %}
+                <span class="status status-approved">Recommended</span>{% endif %}</td>
+            <td>{{ q.SupplierName }}{% if q.FrameworkAgreement %} <small>(framework)</small>{% endif %}</td>
+            <td class="numeric">{{ "{:,.2f}".format(q.TotalPrice) }}</td>
+            <td>{{ q.lead_time_days }}d</td>
+            <td>{{ q.PaymentTerms }}</td>
+            {% if q.eligible %}
+            <td>Yes</td>
+            <td class="numeric">{{ q.price_score }}</td>
+            <td class="numeric">{{ q.delivery_score }}</td>
+            <td class="numeric">{{ q.performance_score }}</td>
+            <td class="numeric">{{ q.payment_score }}</td>
+            <td class="numeric"><strong>{{ q.weighted_score }}</strong></td>
+            {% else %}
+            <td colspan="6"><span class="aging aging-warning">Excluded — {{ q.exclusion_reason }}</span></td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<p class="score-legend"><small>Weighted score = price 50% + delivery 20% + performance 15% + payment terms 15%.
+   Price and delivery are scored relative to the best quotation; technically non-compliant quotations are excluded.</small></p>
+
+<form method="POST" action="{{ url_for('compare_quotations', request_id=request.RequestID) }}" class="form-card">
+    <fieldset>
+        <legend>Confirm Recommendation</legend>
+        <div class="form-group">
+            <label for="recommended_quotation_id">Recommended quotation <span class="required">*</span></label>
+            <select id="recommended_quotation_id" name="recommended_quotation_id" required onchange="toggleOverride()">
+                {% for q in quotations %}
+                <option value="{{ q.QuotationID }}"
+                        {% if existing and existing.RecommendedQuotationID == q.QuotationID %}selected
+                        {% elif not existing and q.QuotationID == recommended_id %}selected{% endif %}>
+                    #{{ q.QuotationID }} — {{ q.SupplierName }} — {{ "{:,.2f}".format(q.TotalPrice) }} AED
+                </option>
+                {% endfor %}
+            </select>
+            <small>Defaults to the DT-2 recommendation. Choosing another requires a reason.</small>
+        </div>
+        <div class="form-group">
+            <label for="override_reason">Override reason (if not the recommended quotation)</label>
+            <textarea id="override_reason" name="override_reason" rows="2" maxlength="500"
+                      >{{ existing.OverrideReason if existing else '' }}</textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Recommendation</button>
+            <a href="{{ url_for('add_quotation', request_id=request.RequestID) }}" class="btn btn-secondary">Add Another Quotation</a>
+            <a href="{{ url_for('request_detail', request_id=request.RequestID) }}" class="btn btn-link">Back to Request</a>
+        </div>
+    </fieldset>
+</form>
+
+<script>
+var SYSTEM_REC = {{ recommended_id if recommended_id else 'null' }};
+function toggleOverride() {
+    var sel = document.getElementById('recommended_quotation_id');
+    var reason = document.getElementById('override_reason');
+    var isOverride = SYSTEM_REC !== null && parseInt(sel.value) !== SYSTEM_REC;
+    reason.required = isOverride;
+    reason.parentElement.style.opacity = isOverride ? '1' : '0.6';
+}
+toggleOverride();
+</script>
+{% endif %}
+{% endblock %}

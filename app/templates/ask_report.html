@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Ask the Data{% endblock %}
+
+{% block content %}
+<h1>Ask the Data</h1>
+<p>Ask a question about the current procurement state in plain English. Answers are
+   drawn strictly from live figures computed by the system — it won't invent numbers.</p>
+
+<form method="POST" action="{{ url_for('ask_report') }}" class="form-card">
+    <div class="form-group">
+        <label for="question">Your question</label>
+        <input type="text" id="question" name="question" value="{{ question or '' }}"
+               placeholder="e.g. which suppliers are slowest on delivery?" autofocus required>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Ask</button>
+    </div>
+    <p class="score-legend"><small>Examples: “total issued PO value”, “which project has the
+       highest spend”, “how many approvals are pending”, “which framework suppliers have the
+       best performance score”.</small></p>
+</form>
+
+{% if answer %}
+<div class="detail-card">
+    <h2>Answer</h2>
+    <p>{{ answer }}</p>
+</div>
+{% endif %}
+
+{% if context_used %}
+<details class="ai-context">
+    <summary>Data used to answer (for transparency)</summary>
+    <pre>{{ context_used }}</pre>
+</details>
+{% endif %}
+{% endblock %}

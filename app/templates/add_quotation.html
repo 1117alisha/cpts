@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Add Quotation — Request #{{ request.RequestID }}{% endblock %}
+
+{% block content %}
+<h1>Add Quotation — Request #{{ request.RequestID }}</h1>
+<p>{{ request.ProjectName }} / {{ request.CostCode }} &middot;
+   Estimated value {{ "{:,.2f}".format(request.EstimatedValue) }} AED</p>
+
+<form method="POST" action="{{ url_for('add_quotation', request_id=request.RequestID) }}" class="form-card">
+    <fieldset>
+        <legend>Supplier &amp; Terms</legend>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="supplier_id">Supplier <span class="required">*</span></label>
+                <select id="supplier_id" name="supplier_id" required>
+                    <option value="">— Select a supplier —</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.SupplierID }}"
+                            {% if form.supplier_id == s.SupplierID|string %}selected{% endif %}>
+                        {{ s.SupplierName }}{% if s.FrameworkAgreement %} (framework){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small>Only approved suppliers are listed.</small>
+            </div>
+            <div class="form-group">
+                <label for="payment_terms">Payment Terms <span class="required">*</span></label>
+                <select id="payment_terms" name="payment_terms" required>
+                    {% for pt in payment_terms %}
+                    <option value="{{ pt }}" {% if form.payment_terms == pt %}selected{% endif %}>{{ pt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="submitted_date">Submitted Date <span class="required">*</span></label>
+                <input type="date" id="submitted_date" name="submitted_date"
+                       value="{{ form.submitted_date or '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="valid_until">Valid Until <span class="required">*</span></label>
+                <input type="date" id="valid_until" name="valid_until"
+                       value="{{ form.valid_until or '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="lead_time_days">Lead Time (days) <span class="required">*</span></label>
+                <input type="number" id="lead_time_days" name="lead_time_days" min="1"
+                       value="{{ form.lead_time_days or '' }}" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label><input type="checkbox" name="tech_compliant"
+                       {% if form.tech_compliant == 'on' or not form %}checked{% endif %}>
+                       Technically compliant</label>
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" name="spec_deviation"
+                       {% if form.spec_deviation == 'on' %}checked{% endif %}>
+                       Specification deviation</label>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Line Pricing <span class="required">*</span></legend>
+        <table class="data-table">
+            <thead>
+                <tr><th>Material</th><th>Qty</th><th>Unit</th><th>Unit Price (AED)</th></tr>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                <tr>
+                    <td>{{ line.material_desc }}{% if line.SpecReference %}
+                        <br><small>{{ line.SpecReference }}</small>{% endif %}</td>
+                    <td class="numeric">{{ "{:,.3f}".format(line.Quantity).rstrip('0').rstrip('.') }}</td>
+                    <td>{{ line.unitOfMeasure }}</td>
+                    <td>
+                        <input type="number" name="unit_price_{{ line.RequestLineID }}"
+                               step="0.0001" min="0.0001"
+                               value="{{ form.get('unit_price_' ~ line.RequestLineID, '') }}" required>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </fieldset>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Quotation</button>
+        <a href="{{ url_for('compare_quotations', request_id=request.RequestID) }}" class="btn btn-secondary">Go to Comparison</a>
+        <a href="{{ url_for('request_detail', request_id=request.RequestID) }}" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+{% endblock %}

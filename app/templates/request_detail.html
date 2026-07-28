@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Request #{{ request.RequestID }}{% endblock %}
+
+{% block content %}
+<h1>Request #{{ request.RequestID }}</h1>
+
+<div class="detail-card">
+    <div class="detail-row">
+        <div><strong>Project:</strong> {{ request.ProjectName }}</div>
+        <div><strong>Cost Code:</strong> {{ request.CostCode }}</div>
+    </div>
+    <div class="detail-row">
+        <div><strong>Requester:</strong> {{ request.RequesterName }}</div>
+        <div><strong>Submitted:</strong> {{ request.RequestDate }}</div>
+    </div>
+    <div class="detail-row">
+        <div><strong>Estimated Value:</strong> {{ "{:,.2f}".format(request.EstimatedValue) }} AED</div>
+        <div><strong>Required By:</strong> {{ request.RequiredByDate }}</div>
+    </div>
+    <div class="detail-row">
+        <div><strong>Status:</strong>
+            <span class="status status-{{ request.Status|lower|replace(' ', '-') }}">{{ request.Status }}</span>
+        </div>
+        <div><strong>Delivery:</strong> {{ request.DeliveryLocation or '—' }}</div>
+    </div>
+    {% if request.SpecialNotes %}
+    <div class="detail-notes">
+        <strong>Special Notes:</strong> {{ request.SpecialNotes }}
+    </div>
+    {% endif %}
+</div>
+
+<h2>Line Items</h2>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Material</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Unit</th>
+            <th>Spec Reference</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for line in lines %}
+        <tr>
+            <td>{{ line.material_desc }}</td>
+            <td>{{ line.Category }}</td>
+            <td class="numeric">{{ "{:,.3f}".format(line.Quantity).rstrip('0').rstrip('.') }}</td>
+            <td>{{ line.unitOfMeasure }}</td>
+            <td>{{ line.SpecReference or '—' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Approval History</h2>
+{% if approvals %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Role</th>
+            <th>Approver</th>
+            <th>Decision</th>
+            <th>Comments</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in approvals %}
+        <tr>
+            <td>{{ a.DecisionDate }}</td>
+            <td>{{ a.ApprovalRole }}</td>
+            <td>{{ a.Approver }}</td>
+            <td><span class="status status-{{ a.Decision|lower|replace(' ', '-') }}">{{ a.Decision }}</span></td>
+            <td>{{ a.Comments or '—' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No approval actions have been taken on this request yet.</p>
+{% endif %}
+
+<h2>Procurement</h2>
+
+{% set is_procurement = user.role_name in ['Procurement Officer', 'Procurement Manager'] %}
+
+{% if is_procurement and request.Status == 'Approved' and not purchase_order %}
+<div class="form-actions">
+    <a href="{{ url_for('add_quotation', request_id=request.RequestID) }}" class="btn btn-primary">Add Quotation</a>
+    {% if quotations %}
+    <a href="{{ url_for('compare_quotations', request_id=request.RequestID) }}" class="btn btn-secondary">Compare &amp; Recommend</a>
+    {% endif %}
+    {% if comparison and comparison.RecommendedQuotationID %}
+    <form method="POST" action="{{ url_for('create_po', request_id=request.RequestID) }}" style="display:inline">
+        <button type="submit" class="btn btn-primary">Raise Purchase Order</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if quotations %}
+<h3>Quotations</h3>
+<table class="data-table">
+    <thead>
+        <tr><th>#</th><th>Supplier</th><th>Total (AED)</th><th>Lead</th><th>Payment</th><th>Valid Until</th><th>Compliant</th><th>Spec Dev.</th></tr>
+    </thead>
+    <tbody>
+        {% for q in quotations %}
+        <tr {% if comparison and comparison.RecommendedQuotationID == q.QuotationID %}class="recommended-row"{% endif %}>
+            <td>#{{ q.QuotationID }}</td>
+            <td>{{ q.SupplierName }}{% if q.FrameworkAgreement %} <small>(framework)</small>{% endif %}</td>
+            <td class="numeric">{{ "{:,.2f}".format(q.TotalPrice) }}</td>
+            <td>{{ q.lead_time_days }}d</td>
+            <td>{{ q.PaymentTerms }}</td>
+            <td>{{ q.valid_until }}</td>
+            <td>{{ 'Yes' if q.TechCompliant else 'No' }}</td>
+            <td>{{ 'Yes' if q.SpecDeviationFlag else 'No' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No quotations recorded yet.</p>
+{% endif %}
+
+{% if comparison and comparison.RecommendedQuotationID %}
+<div class="detail-card">
+    <div class="detail-row">
+        <div><strong>Recommended:</strong> Quotation #{{ comparison.RecommendedQuotationID }}
+            ({{ comparison.RecommendedSupplier }})</div>
+        <div><strong>Prepared by:</strong> {{ comparison.PreparedByName }}</div>
+    </div>
+    {% if comparison.OverrideReason %}
+    <div class="detail-notes"><strong>Override reason:</strong> {{ comparison.OverrideReason }}</div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if purchase_order %}
+<h3>Purchase Order</h3>
+<div class="detail-card">
+    <div class="detail-row">
+        <div><strong>PO #:</strong> {{ purchase_order.PurchaseOrderID }}</div>
+        <div><strong>Status:</strong>
+            <span class="status status-{{ purchase_order.Status|lower }}">{{ purchase_order.Status }}</span></div>
+    </div>
+    <div class="detail-row">
+        <div><strong>Supplier:</strong> {{ purchase_order.SupplierName }}</div>
+        <div><strong>PO Value:</strong> {{ "{:,.2f}".format(purchase_order.POValue) }} AED</div>
+    </div>
+    <div class="detail-row">
+        <a href="{{ url_for('po_print', po_id=purchase_order.PurchaseOrderID) }}" class="btn btn-secondary">Print PO</a>
+    </div>
+</div>
+{% if po_approvals %}
+<table class="data-table">
+    <thead><tr><th>Date</th><th>Role</th><th>Approver</th><th>Decision</th><th>Comments</th></tr></thead>
+    <tbody>
+        {% for a in po_approvals %}
+        <tr>
+            <td>{{ a.DecisionDate }}</td>
+            <td>{{ a.ApprovalRole }}</td>
+            <td>{{ a.Approver }}</td>
+            <td><span class="status status-{{ a.Decision|lower|replace(' ', '-') }}">{{ a.Decision }}</span></td>
+            <td>{{ a.Comments or '—' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endif %}
+
+<div class="form-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-link">Back to Dashboard</a>
+</div>
+{% endblock %}

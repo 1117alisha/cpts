@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}PO Approval Inbox{% endblock %}
+
+{% block content %}
+<h1>Purchase Order Approval Inbox</h1>
+<p>Purchase orders awaiting your sign-off as <strong>{{ user.role_name }}</strong>.</p>
+
+{% if inbox %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>PO</th>
+            <th>Request</th>
+            <th>Project</th>
+            <th>Supplier</th>
+            <th>PO Value (AED)</th>
+            <th>Issue Date</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in inbox %}
+        <tr>
+            <td>#{{ r.PurchaseOrderID }}</td>
+            <td><a href="{{ url_for('request_detail', request_id=r.RequestID) }}">#{{ r.RequestID }}</a></td>
+            <td>{{ r.ProjectName }}</td>
+            <td>{{ r.SupplierName }}{% if r.FrameworkAgreement %} <small>(framework)</small>{% endif %}</td>
+            <td class="numeric">{{ "{:,.2f}".format(r.POValue) }}</td>
+            <td>{{ r.IssueDate }}</td>
+            <td class="actions">
+                <button class="btn-link" onclick="showAction({{ r.PurchaseOrderID }}, 'approve')">Approve</button>
+                <button class="btn-link btn-danger" onclick="showAction({{ r.PurchaseOrderID }}, 'reject')">Reject</button>
+            </td>
+        </tr>
+        <tr id="action-form-{{ r.PurchaseOrderID }}" class="action-form" style="display:none;">
+            <td colspan="7">
+                <form method="POST" id="form-{{ r.PurchaseOrderID }}">
+                    <label for="comment-{{ r.PurchaseOrderID }}">Comment (required for reject):</label>
+                    <textarea name="comment" id="comment-{{ r.PurchaseOrderID }}" rows="2" maxlength="500"></textarea>
+                    <button type="submit" class="btn btn-primary" id="submit-btn-{{ r.PurchaseOrderID }}">Confirm</button>
+                    <button type="button" class="btn btn-link" onclick="hideAction({{ r.PurchaseOrderID }})">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <p>No purchase orders are currently waiting for approval.</p>
+    <p><small>Framework-supplier orders under 5,000 AED are auto-approved under DT-1 Rule R1 and never appear here.</small></p>
+</div>
+{% endif %}
+
+<script>
+function showAction(poId, action) {
+    var row = document.getElementById('action-form-' + poId);
+    var form = document.getElementById('form-' + poId);
+    var btn = document.getElementById('submit-btn-' + poId);
+    form.action = "{{ url_for('po_inbox') }}/" + poId + "/" + action;
+    btn.textContent = "Confirm " + action;
+    if (action === 'reject') { btn.classList.remove('btn-primary'); btn.classList.add('btn-danger'); }
+    else { btn.classList.remove('btn-danger'); btn.classList.add('btn-primary'); }
+    row.style.display = '';
+}
+function hideAction(poId) {
+    document.getElementById('action-form-' + poId).style.display = 'none';
+}
+</script>
+{% endblock %}

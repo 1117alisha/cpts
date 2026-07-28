@@ -1,0 +1,44 @@
+{% extends "master/layout.html" %}
+
+{% block master_content %}
+<div class="master-header">
+    <h1>{{ spec.plural }}</h1>
+    <a href="{{ url_for('master_new', entity=entity) }}" class="btn btn-primary">+ Add New {{ spec.label }}</a>
+</div>
+
+{% if rows %}
+<table class="data-table">
+    <thead>
+        <tr>
+            {% for header, _ in spec.columns %}<th>{{ header }}</th>{% endfor %}
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr class="{{ '' if row._active else 'inactive-row' }}">
+            {% for header, key in spec.columns %}
+            <td>
+                {% if key == '_status' or key in ['Status', 'ApprovalStatus'] %}
+                    <span class="status status-{{ row[key]|lower|replace(' ', '-') }}">{{ row[key] }}</span>
+                {% else %}
+                    {{ row[key] if row[key] is not none else '—' }}
+                {% endif %}
+            </td>
+            {% endfor %}
+            <td class="actions">
+                <a href="{{ url_for('master_edit', entity=entity, item_id=row._id) }}" class="btn-link">Edit</a>
+                <form method="POST" action="{{ url_for('master_toggle', entity=entity, item_id=row._id) }}" style="display:inline">
+                    <button type="submit" class="btn-link {{ 'btn-danger' if row._active else '' }}">
+                        {{ 'Deactivate' if row._active else 'Reactivate' }}
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state"><p>No {{ spec.plural|lower }} yet.</p></div>
+{% endif %}
+{% endblock %}

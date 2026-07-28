@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1>Dashboard</h1>
+<p class="welcome">Welcome, {{ user.user_name }}. You are signed in as <strong>{{ user.role_name }}</strong> ({{ user.department }}).</p>
+
+<div class="dashboard-cards">
+    {% if user.role_name in ['Site Engineer', 'Quantity Surveyor', 'Project Manager'] %}
+    <div class="card">
+        <h2>Submit a Request</h2>
+        <p>Create a new material request and send it for approval.</p>
+        <a href="{{ url_for('new_request') }}" class="btn btn-primary">New Material Request</a>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h2>My Requests</h2>
+        <p>Track the status of material requests you have submitted.</p>
+        <a href="{{ url_for('my_requests') }}" class="btn btn-secondary">View My Requests</a>
+    </div>
+
+    {% if user.role_name in ['Project Manager', 'Procurement Manager', 'Commercial Manager', 'General Manager'] %}
+    <div class="card">
+        <h2>Approval Inbox</h2>
+        <p>Review and act on requests pending your approval.</p>
+        <a href="{{ url_for('approval_inbox') }}" class="btn btn-primary">Open Inbox</a>
+    </div>
+
+    <div class="card">
+        <h2>Pending Approvals Report</h2>
+        <p>System-wide view of all requests waiting for action.</p>
+        <a href="{{ url_for('pending_approvals') }}" class="btn btn-secondary">Open Report</a>
+    </div>
+    {% endif %}
+
+    {% if user.role_name in ['Procurement Officer', 'Procurement Manager'] %}
+    <div class="card">
+        <h2>Quotations &amp; Comparison</h2>
+        <p>Record supplier quotations against approved requests and recommend the best value.</p>
+        <a href="{{ url_for('my_requests') }}" class="btn btn-secondary">Find Approved Requests</a>
+    </div>
+    {% endif %}
+
+    {% if user.role_name == 'Procurement Manager' %}
+    <div class="card">
+        <h2>PO Approval Inbox</h2>
+        <p>Approve purchase orders before they are issued to suppliers.</p>
+        <a href="{{ url_for('po_inbox') }}" class="btn btn-primary">Open PO Inbox</a>
+    </div>
+
+    <div class="card">
+        <h2>Master Data</h2>
+        <p>Maintain projects, suppliers, materials, cost codes, and users.</p>
+        <a href="{{ url_for('master_home') }}" class="btn btn-secondary">Manage Master Data</a>
+    </div>
+    {% endif %}
+
+    {% if user.role_name in ['Project Manager', 'Procurement Manager', 'Commercial Manager', 'General Manager', 'Procurement Officer'] %}
+    <div class="card">
+        <h2>PO Issuance Summary</h2>
+        <p>Track issued, pending and cancelled purchase orders and their value.</p>
+        <a href="{{ url_for('po_summary') }}" class="btn btn-secondary">Open Summary</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

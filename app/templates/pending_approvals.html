@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Pending Approvals Report{% endblock %}
+
+{% block content %}
+<div class="report-header">
+    <h1>Pending Approvals Report</h1>
+    {% if rows %}<a href="{{ url_for('pending_export') }}" class="btn btn-secondary">Export to Excel</a>{% endif %}
+</div>
+<p>System-wide view of all material requests currently awaiting approval.</p>
+
+{% if rows %}
+<div class="summary">
+    <div class="summary-card">
+        <h3>Total Pending</h3>
+        <p class="big-number">{{ rows|length }}</p>
+    </div>
+    <div class="summary-card">
+        <h3>Total Value (AED)</h3>
+        <p class="big-number">{{ "{:,.2f}".format(rows|sum(attribute='EstimatedValue')) }}</p>
+    </div>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Request ID</th>
+            <th>Project</th>
+            <th>Requester</th>
+            <th>Estimated Value (AED)</th>
+            <th>Pending With</th>
+            <th>Aging</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>#{{ r.RequestID }}</td>
+            <td>{{ r.ProjectName }}</td>
+            <td>{{ r.Requester }}</td>
+            <td class="numeric">{{ "{:,.2f}".format(r.EstimatedValue) }}</td>
+            <td>{{ r.PendingWith }}</td>
+            <td>
+                {% if r.AgingHours < 48 %}
+                    <span class="aging aging-fresh">{{ r.AgingHours }}h</span>
+                {% elif r.AgingHours < 120 %}
+                    <span class="aging aging-warning">{{ r.AgingHours }}h</span>
+                {% else %}
+                    <span class="aging aging-stale">{{ r.AgingHours }}h</span>
+                {% endif %}
+            </td>
+            <td><a href="{{ url_for('request_detail', request_id=r.RequestID) }}" class="btn-link">View</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <p>No requests are currently pending approval. The system is up to date.</p>
+</div>
+{% endif %}
+{% endblock %}

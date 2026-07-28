@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}First-time Setup{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <h1>Create Administrator</h1>
+    <p class="subtitle">This is a one-time setup. The first account is created as a
+       <strong>Procurement Manager</strong>, who can then add the rest of the team
+       from Master Data.</p>
+
+    <form method="POST" action="{{ url_for('setup') }}" class="login-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" name="first_name"
+                       value="{{ form.first_name or '' }}" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" name="last_name"
+                       value="{{ form.last_name or '' }}" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ form.email or '' }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+            <small>At least 8 characters.</small>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Administrator</button>
+    </form>
+</div>
+{% endblock %}
