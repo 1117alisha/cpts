@@ -72,10 +72,9 @@ request to _Issued_ when its PO is issued.
 
 ## Quick start
 
-Requires [Docker](https://www.docker.com/products/docker-desktop/) — nothing else.
-
+Requires [Docker](https://www.docker.com/products/docker-desktop/)
 ```bash
-git clone https://github.com/<your-username>/cpts.git
+git clone https://github.com/1117alisha/cpts.git
 cd cpts
 cp .env.example .env
 docker compose up --build
