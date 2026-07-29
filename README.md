@@ -55,7 +55,6 @@ request to _Issued_ when its PO is issued.
     figures computed in SQL, so it can quote real numbers but never invent them.
 - **First-run setup, no shipped credentials** — the app starts empty and creates
   its first administrator through a one-time setup page.
-- **81 automated tests** (unit + integration) and **one-command deployment**.
 
 ## Tech stack
 
