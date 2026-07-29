@@ -179,6 +179,4 @@ A few deliberate decisions that shape the system:
 - **Secure defaults.** No credentials ship in the repo; AI is off; production
   refuses to start without a real secret key.
 
-License
 
-Released under the MIT License.
